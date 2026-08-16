@@ -16,6 +16,7 @@
 /* Data Stuff */
 
 struct corinConfig {
+	int cx, cy;
 	int screenrows;
 	int screencolumns;
 	struct termios cooked;
@@ -118,6 +119,22 @@ void abufFree(struct abuf *ab) {
 }
 
 /* Input */
+void corinCursorMotion(char key) {
+	switch (key) {
+		case 'h':
+			E.cx--;
+			break;
+		case 'j':
+			E.cy++;
+			break;
+		case 'k':
+			E.cy--;
+			break;
+		case 'l':
+			E.cx++;
+			break;
+	}
+}
 
 void corinProcessKeypress() {
 	char c = corinReadKey();
@@ -127,6 +144,13 @@ void corinProcessKeypress() {
 			write(STDOUT_FILENO, "\x1b[2J", 4);
 			write(STDOUT_FILENO, "\x1b[H", 3);
 			exit(0);
+			break;
+
+		case 'h':
+		case 'j':
+		case 'k':
+		case 'l':
+			corinCursorMotion(c);
 			break;
 		}
 }
@@ -164,8 +188,12 @@ void corinScreenClear() {
 	abufAppend(&ab, "\x1b[H", 3);
 
 	corinRows(&ab);
+
+	char buf[32];
+	snprintf(buf, sizeof(buf), "\x1b[%d;%dH", E.cy + 1, E.cx + 1);
+	abufAppend(&ab, buf, strlen(buf));
+
 	
-	abufAppend(&ab, "\x1b[H", 3);
 	abufAppend(&ab, "\x1b[?25h", 6);
 
 
@@ -176,6 +204,10 @@ void corinScreenClear() {
 /* Init */
 
 void initCorin() {
+	E.cx = 0;
+	E.cy = 0;
+
+
 	if (getWindowSize(&E.screenrows, &E.screencolumns) == -1) overcook("getWindowSize");
 }
 
